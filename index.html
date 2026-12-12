@@ -1,1 +1,174 @@
-<h1>Blank HTML</h1>
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HbA1c interpretation</title>
+<style>
+:root {color-scheme:light; font: 17px/1.5 system-ui,sans-serif; background:#eef3f5; color:#16303a}
+* {box-sizing:border-box}
+body {margin:0}
+main {max-width:900px; margin:auto; padding:40px 20px}
+header {border-bottom:3px solid #08726e; margin-bottom:22px}
+h1 {font-size:clamp(1.8rem,5vw,2.5rem); line-height:1.12; margin:0}
+h2 {font-size:1.2rem; margin:0 0 14px}
+.results-heading {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px}
+.results-heading h2 {margin:0 auto 0 0}
+.results-heading button {font-size:.82rem; padding:5px 8px}
+.results-heading button:disabled {opacity:.55; cursor:default}
+#copy-status:empty {margin:0}
+p {margin:10px 0}
+.layout {display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start}
+.card {background:white; border:1px solid #cad8dc; border-radius:14px; padding:20px}
+label {display:block; margin-top:14px; font-weight:650}
+input,select,button {font:inherit; border:1px solid #748e98; border-radius:7px; padding:8px 10px}
+input,select {width:100%; background:white; color:inherit}
+button {cursor:pointer; background:white; color:inherit}
+button[type=submit] {background:#08665f; border-color:#08665f; color:white; font-weight:700}
+@media (hover:hover) {
+  button:enabled:hover {background:#e5f4f2; border-color:#08665f}
+  button[type=submit]:enabled:hover {background:#074d49; border-color:#074d49}
+}
+button:enabled:active {background:#bde5df; border-color:#075e59; box-shadow:inset 0 2px 3px #16303a33}
+button[type=submit]:enabled:active {background:#063c39; border-color:#063c39}
+.results-heading button:enabled.copied {background:#08665f; border-color:#08665f; color:white}
+:focus-visible {outline:3px solid #166cb0; outline-offset:2px}
+.actions {display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+.pair {display:grid; grid-template-columns:1fr 1fr; gap:10px}
+fieldset {border:0; padding:0; margin:14px 0 0; min-width:0}
+legend {padding:0; font-weight:650}
+.pair label {margin-top:3px}
+.hint,footer {font-size:.88rem; color:#425861}
+dl {margin:0}
+dt {font-size:.9rem; color:#425861}
+dd {font-size:1.3rem; font-weight:700; margin:0 0 14px; font-variant-numeric:tabular-nums}
+#results {border:1px solid #cad8dc; border-radius:8px; padding:14px; cursor:text}
+#milestones {margin:0; padding-left:1.4rem}
+#error {color:#a01e1e}
+footer {margin-top:20px}
+a {color:#075e59}
+[hidden] {display:none!important}
+@media (max-width:680px) {.layout {grid-template-columns:1fr} main {padding-top:25px}}
+
+.calculator-shell {max-width:1112px;margin:auto}
+.calculator-shell > main {width:100%;min-width:0}
+.calculator-menu {margin:16px 20px 0;padding:14px;font-size:.9rem}
+.calculator-menu h2 {font-size:1rem;margin:0 0 6px}
+.calculator-menu ul {list-style:none;display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0}
+.calculator-menu a {display:block;padding:6px 8px;border-radius:5px}
+.calculator-menu a:hover {background:#e5f4f2}
+.calculator-menu a[aria-current=page] {background:#e5f4f2;font-weight:700}
+.last-updated {font-size:.82rem}
+@media (min-width:1024px) {
+  .calculator-shell {display:grid;grid-template-columns:minmax(0,1fr) 212px}
+  .calculator-shell > main {grid-column:1;grid-row:1}
+  .calculator-menu {grid-column:2;grid-row:1;align-self:start;margin:40px 20px 0 0}
+  .calculator-menu ul {display:block}
+}
+
+#eag {font-size:clamp(1.55rem,4vw,2rem);color:#075e59;margin-bottom:4px}
+#traditional {margin-bottom:0}
+</style>
+<script defer src="../common-calc-files/v1/navigation.js?v=hba1c-interpretation"></script>
+</head>
+<body>
+<div class="calculator-shell">
+<nav class="calculator-menu card" aria-label="Calculators"><h2>Calculators</h2><ul>
+<li><a href="https://glsmith7.github.io/adult-adhd-screen/">Adult ADHD screening</a></li>
+<li><a href="https://glsmith7.github.io/bmi/">Body mass index</a></li>
+<li><a href="https://glsmith7.github.io/framingham/">Framingham risk</a></li>
+<li><a href="https://glsmith7.github.io/HbA1c-interpretation/" aria-current="page">HbA1c interpretation</a></li>
+<li><a href="https://glsmith7.github.io/eds/">hEDS criteria</a></li>
+<li><a href="https://glsmith7.github.io/kfre/">Kidney failure risk</a></li>
+<li><a href="https://glsmith7.github.io/preg-calc/">Pregnancy dating</a></li>
+<li><a href="https://glsmith7.github.io/pots/">Serial blood pressure and heart rate tabulation.</a></li>
+</ul></nav>
+<main>
+<header><h1>HbA1c interpretation</h1><p>Convert HbA1c to estimated average glucose over the preceding three months.</p></header>
+<div class="layout">
+<form class="card" id="calculator" autocomplete="off">
+<h2>HbA1c</h2>
+<label for="a1c">Laboratory HbA1c (%)</label>
+<input id="a1c" type="number" inputmode="decimal" step="any" min="0" max="100" required aria-describedby="a1c-hint" placeholder="e.g. 7.0">
+<p id="a1c-hint" class="hint">Enter 7.0 for an HbA1c of 7.0%.</p>
+<div class="actions"><button type="submit">Calculate</button><button type="reset">Clear</button></div>
+<p id="error" role="status" hidden></p>
+</form>
+<section class="card" aria-labelledby="result-title">
+<div class="results-heading"><h2 id="result-title">Results</h2><button id="copy" type="button" disabled>Copy results</button></div>
+<div aria-live="polite">
+<p id="empty" class="hint">Enter an HbA1c to calculate estimated average glucose.</p>
+<div id="results" hidden>
+<dl><dt>Estimated average glucose</dt><dd id="eag"></dd><dd id="traditional"></dd></dl>
+<p id="outside-range" class="hint" hidden>This HbA1c is outside the 4–12% range described in the ADAG analysis. The estimate is an extrapolation.</p>
+</div>
+</div>
+<p id="copy-status" class="hint" role="status"></p>
+</section>
+</div>
+<footer>
+<p>ADAG equation: eAG (mmol/L) = (28.7 × HbA1c [%] − 46.7) ÷ 18. The estimate does not measure glucose variability or account for factors that affect HbA1c accuracy. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2742903/">ADAG validation study</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/">ADA guidance on HbA1c limitations</a></p>
+<p class="last-updated">Last updated <time datetime="2026-12-12T02:23:14.670Z">Dec 11, 2026, 7:23 p.m. Mountain time</time></p>
+</footer>
+</main>
+</div>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const form = byId("calculator");
+const input = byId("a1c");
+const copy = byId("copy");
+const status = byId("copy-status");
+let copyText = "";
+
+function estimateGlucose(a1c) {
+  const mgDl = (287 * a1c - 467) / 10;
+  return {mgDl, mmolL: mgDl / 18};
+}
+
+function render() {
+  const a1c = input.valueAsNumber;
+  const {mgDl, mmolL} = estimateGlucose(a1c);
+  const valid = input.validity.valid && Number.isFinite(mmolL) && mmolL > 0;
+  const showError = input.validity.badInput || (input.value !== "" && !valid);
+  byId("error").hidden = !showError;
+  byId("error").textContent = showError ? "Enter an HbA1c percentage that gives a positive estimate." : "";
+  byId("empty").hidden = valid;
+  byId("results").hidden = !valid;
+  copy.disabled = !valid;
+  status.textContent = "";
+  copyText = "";
+  if (!valid) return;
+  const mmolText = mmolL.toFixed(1) + " mmol/L";
+  const mgText = Math.round(mgDl) + " mg/dL";
+  byId("eag").textContent = mmolText;
+  byId("traditional").textContent = mgText;
+  const outside = byId("outside-range");
+  outside.hidden = a1c >= 4 && a1c <= 12;
+  copyText = ["HbA1c: " + a1c + "%", "Estimated average glucose (ADAG): " + mmolText + " (" + mgText + ")",
+    ...(outside.hidden ? [] : [outside.textContent])].join("\n");
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  render();
+});
+form.addEventListener("input", render);
+form.addEventListener("reset", event => {
+  event.preventDefault();
+  input.value = "";
+  render();
+  input.focus();
+});
+copy.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(copyText);
+    status.textContent = "Results copied.";
+  } catch {
+    status.textContent = "Select the results and press Ctrl+C to copy.";
+  }
+});
+</script>
+</body>
+</html>
