@@ -69,6 +69,8 @@ a {color:#075e59}
 
 #eag {font-size:clamp(1.55rem,4vw,2rem);color:#075e59;margin-bottom:4px}
 #traditional {margin-bottom:0}
+.unit-toggle {display:flex;align-items:center;gap:7px;margin-top:10px;font-size:.9rem;font-weight:500}
+.unit-toggle input {width:auto;margin:0;accent-color:#075e59}
 .interval {font-size:.95rem;font-weight:500;color:#425861}
 </style>
 <script defer src="../common-calc-files/v1/navigation.js?v=hba1c-interpretation"></script>
@@ -94,6 +96,7 @@ a {color:#075e59}
 <input id="a1c" type="number" inputmode="decimal" step="any" min="0" max="100" required aria-describedby="a1c-hint" placeholder="e.g. 7.0">
 <p id="a1c-hint" class="hint">Enter 7.0 for an HbA1c of 7.0%.</p>
 <div class="actions"><button type="submit">Calculate</button><button type="reset">Clear</button></div>
+<label class="unit-toggle"><input type="checkbox" id="show-mgdl"> Show mg/dL</label>
 <p id="error" role="status" hidden></p>
 </form>
 <section class="card" aria-labelledby="result-title">
@@ -101,7 +104,7 @@ a {color:#075e59}
 <div aria-live="polite">
 <p id="empty" class="hint">Enter an HbA1c to calculate estimated average glucose.</p>
 <div id="results" hidden>
-<dl><dt>Estimated average glucose</dt><dd id="eag"><span id="eag-value"></span> <span id="eag-interval" class="interval"></span></dd><dd id="traditional"><span id="traditional-value"></span> <span id="traditional-interval" class="interval"></span></dd></dl>
+<dl><dt>Estimated average glucose</dt><dd id="eag"><span id="eag-value"></span> <span id="eag-interval" class="interval"></span></dd><dd id="traditional" hidden><span id="traditional-value"></span> <span id="traditional-interval" class="interval"></span></dd></dl>
 <p id="interval-note" class="hint" hidden>The ADAG table provides prediction intervals for HbA1c values from 5% to 12%.</p>
 <p id="outside-range" class="hint" hidden>This HbA1c is outside the 4–12% range described in the ADAG analysis. The estimate is an extrapolation.</p>
 </div>
@@ -111,7 +114,7 @@ a {color:#075e59}
 </div>
 <footer>
 <p>ADAG equation: eAG (mmol/L) = (28.7 × HbA1c [%] − 46.7) ÷ 18. The 95% prediction interval describes individual variation around the estimate. For decimal HbA1c values, the bounds are interpolated from ADAG Table 2. Factors affecting HbA1c accuracy also affect this estimate. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2742903/">ADAG validation study</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/">ADA guidance on HbA1c limitations</a></p>
-<p class="last-updated">Last updated <time datetime="2026-12-12T02:26:43.403Z">Dec 11, 2026, 7:26 p.m. Mountain time</time></p>
+<p class="last-updated">Last updated <time datetime="2026-12-12T02:31:48.080Z">Dec 11, 2026, 7:31 p.m. Mountain time</time></p>
 </footer>
 </main>
 </div>
@@ -164,6 +167,8 @@ function render() {
   if (!valid) return;
   const mmolText = mmolL.toFixed(1) + " mmol/L";
   const mgText = Math.round(mgDl) + " mg/dL";
+  const showMgDl = byId("show-mgdl").checked;
+  byId("traditional").hidden = !showMgDl;
   const interval = predictionInterval(a1c);
   const prefix = Number.isInteger(a1c) ? "95% PI: " : "approx. 95% PI: ";
   const mmolInterval = interval ? "(" + prefix + interval[2].toFixed(1) + "–" + interval[3].toFixed(1) + " mmol/L)" : "";
@@ -178,7 +183,7 @@ function render() {
   outside.hidden = a1c >= 4 && a1c <= 12;
   copyText = ["HbA1c: " + a1c + "%",
     "Estimated average glucose (ADAG): " + [mmolText, mmolInterval].filter(Boolean).join(" "),
-    [mgText, mgInterval].filter(Boolean).join(" "),
+    ...(showMgDl ? [[mgText, mgInterval].filter(Boolean).join(" ")] : []),
     ...(intervalNote.hidden ? [] : [intervalNote.textContent]),
     ...(outside.hidden ? [] : [outside.textContent])].join("\n");
 }
