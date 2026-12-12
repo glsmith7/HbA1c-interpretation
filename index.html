@@ -69,6 +69,7 @@ a {color:#075e59}
 
 #eag {font-size:clamp(1.55rem,4vw,2rem);color:#075e59;margin-bottom:4px}
 #traditional {margin-bottom:0}
+.interval {font-size:.95rem;font-weight:500;color:#425861}
 </style>
 <script defer src="../common-calc-files/v1/navigation.js?v=hba1c-interpretation"></script>
 </head>
@@ -100,7 +101,8 @@ a {color:#075e59}
 <div aria-live="polite">
 <p id="empty" class="hint">Enter an HbA1c to calculate estimated average glucose.</p>
 <div id="results" hidden>
-<dl><dt>Estimated average glucose</dt><dd id="eag"></dd><dd id="traditional"></dd></dl>
+<dl><dt>Estimated average glucose</dt><dd id="eag"><span id="eag-value"></span> <span id="eag-interval" class="interval"></span></dd><dd id="traditional"><span id="traditional-value"></span> <span id="traditional-interval" class="interval"></span></dd></dl>
+<p id="interval-note" class="hint" hidden>The ADAG table provides prediction intervals for HbA1c values from 5% to 12%.</p>
 <p id="outside-range" class="hint" hidden>This HbA1c is outside the 4–12% range described in the ADAG analysis. The estimate is an extrapolation.</p>
 </div>
 </div>
@@ -108,8 +110,8 @@ a {color:#075e59}
 </section>
 </div>
 <footer>
-<p>ADAG equation: eAG (mmol/L) = (28.7 × HbA1c [%] − 46.7) ÷ 18. The estimate does not measure glucose variability or account for factors that affect HbA1c accuracy. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2742903/">ADAG validation study</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/">ADA guidance on HbA1c limitations</a></p>
-<p class="last-updated">Last updated <time datetime="2026-12-12T02:23:14.670Z">Dec 11, 2026, 7:23 p.m. Mountain time</time></p>
+<p>ADAG equation: eAG (mmol/L) = (28.7 × HbA1c [%] − 46.7) ÷ 18. The 95% prediction interval describes individual variation around the estimate. For decimal HbA1c values, the bounds are interpolated from ADAG Table 2. Factors affecting HbA1c accuracy also affect this estimate. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2742903/">ADAG validation study</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12690178/">ADA guidance on HbA1c limitations</a></p>
+<p class="last-updated">Last updated <time datetime="2026-12-12T02:26:43.403Z">Dec 11, 2026, 7:26 p.m. Mountain time</time></p>
 </footer>
 </main>
 </div>
@@ -121,6 +123,26 @@ const input = byId("a1c");
 const copy = byId("copy");
 const status = byId("copy-status");
 let copyText = "";
+
+const publishedIntervals = [
+  [76, 120, 4.2, 6.7],   // HbA1c 5%
+  [100, 152, 5.5, 8.5],
+  [123, 185, 6.8, 10.3],
+  [147, 217, 8.1, 12.1],
+  [170, 249, 9.4, 13.9],
+  [193, 282, 10.7, 15.7],
+  [217, 314, 12.0, 17.5],
+  [240, 347, 13.3, 19.3] // HbA1c 12%
+];
+
+function predictionInterval(a1c) {
+  if (a1c < 5 || a1c > 12) return null;
+  const lower = Math.floor(a1c);
+  const bounds = publishedIntervals[lower - 5];
+  if (Number.isInteger(a1c)) return bounds;
+  const upper = publishedIntervals[lower - 4];
+  return bounds.map((value, index) => value + (a1c - lower) * (upper[index] - value));
+}
 
 function estimateGlucose(a1c) {
   const mgDl = (287 * a1c - 467) / 10;
@@ -142,11 +164,22 @@ function render() {
   if (!valid) return;
   const mmolText = mmolL.toFixed(1) + " mmol/L";
   const mgText = Math.round(mgDl) + " mg/dL";
-  byId("eag").textContent = mmolText;
-  byId("traditional").textContent = mgText;
+  const interval = predictionInterval(a1c);
+  const prefix = Number.isInteger(a1c) ? "95% PI: " : "approx. 95% PI: ";
+  const mmolInterval = interval ? "(" + prefix + interval[2].toFixed(1) + "–" + interval[3].toFixed(1) + " mmol/L)" : "";
+  const mgInterval = interval ? "(" + prefix + Math.round(interval[0]) + "–" + Math.round(interval[1]) + " mg/dL)" : "";
+  byId("eag-value").textContent = mmolText;
+  byId("traditional-value").textContent = mgText;
+  byId("eag-interval").textContent = mmolInterval;
+  byId("traditional-interval").textContent = mgInterval;
+  const intervalNote = byId("interval-note");
+  intervalNote.hidden = Boolean(interval);
   const outside = byId("outside-range");
   outside.hidden = a1c >= 4 && a1c <= 12;
-  copyText = ["HbA1c: " + a1c + "%", "Estimated average glucose (ADAG): " + mmolText + " (" + mgText + ")",
+  copyText = ["HbA1c: " + a1c + "%",
+    "Estimated average glucose (ADAG): " + [mmolText, mmolInterval].filter(Boolean).join(" "),
+    [mgText, mgInterval].filter(Boolean).join(" "),
+    ...(intervalNote.hidden ? [] : [intervalNote.textContent]),
     ...(outside.hidden ? [] : [outside.textContent])].join("\n");
 }
 
